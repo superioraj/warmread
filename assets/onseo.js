@@ -3,6 +3,7 @@
    · 첫 화면  : 자음이 비처럼 내리고, 글자 산이 솟고, 제목과 메뉴가 차례로 나타납니다.
    · 안쪽 페이지: 꼬리말에 글자 산을 한 번 그립니다. (+ 스크롤 등장, 이야기 걸러 보기)
    · 온서 소개  : 글자 구름이 띄운 달, 사진을 비추는 조명이 마우스를 따라 움직입니다.
+   · 그 밖의 머리: 옛 책 · 창 · 족자가 마우스를 따라 조금 움직입니다.
    ========================================================================== */
 (() => {
 'use strict';
@@ -270,7 +271,7 @@ function reveal() {
   targets.forEach(el => watcher.observe(el));
 }
 
-/* 책 이야기: 전체 / 팟캐스트 / 영상 걸러 보기
+/* 목록 걸러 보기(지금은 쓰는 곳이 없습니다. 갈래를 나눠 보여 주고 싶을 때 씁니다)
    <div class="filter" data-for="목록 id"> 안의 버튼 data-type 과 목록 항목의 data-type 을 맞춥니다. */
 function filters() {
   for (const group of $$('.filter')) {
@@ -438,6 +439,37 @@ function moon() {
   });
 }
 
+/* 머리의 물건(옛 책 · 창 · 족자)이 마우스를 따라 조금 움직입니다.
+   머리(<div class="hero" data-sway>)에 마우스의 가로 자리를 --sx(왼쪽 -1 ~ 오른쪽 1)로 넘기고,
+   실제 움직임은 style.css(5-1)가 맡습니다. */
+function sway() {
+  const stage = $('[data-sway]');
+  if (!stage || still || !matchMedia('(hover: hover)').matches) return;
+  let goal = 0, now = 0, frame = 0, prev = 0;
+  const tick = time => {
+    const k = 1 - Math.exp(-Math.min(.05, (time - prev) / 1000) * 6);
+    prev = time;
+    now += (goal - now) * k;
+    stage.style.setProperty('--sx', now.toFixed(3));
+    frame = Math.abs(goal - now) > .002 ? requestAnimationFrame(tick) : 0;
+  };
+  const wake = () => {
+    if (frame) return;
+    prev = performance.now();
+    frame = requestAnimationFrame(tick);
+  };
+  addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+    const box = stage.getBoundingClientRect();
+    const near = e.clientY > box.top - 60 && e.clientY < box.bottom + 60;   // 머리 가까이에 있을 때만
+    goal = near ? Math.max(-1, Math.min(1, (e.clientX - innerWidth / 2) / (innerWidth / 2))) : 0;
+    wake();
+  }, { passive: true });
+  const away = () => { goal = 0; wake(); };
+  document.documentElement.addEventListener('pointerleave', away);
+  addEventListener('blur', away);
+}
+
 /* 온서 소개: 사진 위에서는 마우스가 조명입니다.
    사진을 한 겹 더 올려 밝게 해 두고(.lit), 마우스 자리만 드러냅니다. 자리는 --lx, --ly 로 style.css 에 넘깁니다. */
 function lamps() {
@@ -459,7 +491,7 @@ function lamps() {
   }
 }
 
-/* 마우스를 올리면 붓으로 쓰듯 한 글자씩 다시 써집니다(메뉴, 사람 이름).
+/* 마우스를 올리면 붓으로 쓰듯 한 글자씩 다시 써집니다(메뉴, 사람 이름, 작가 목록의 이름).
    글자마다 <span class="stroke">로 나누고, 실제 움직임은 style.css(.stroke)가 맡습니다. */
 function brushText(selector) {
   if (still) return;
@@ -484,7 +516,7 @@ function brushText(selector) {
   }
 }
 
-brushText('.menu a, .person h3');
+brushText('.menu a, .person h3, .author-index h3');
 if (document.body.classList.contains('intro')) {
   intro();
 } else {
@@ -493,5 +525,6 @@ if (document.body.classList.contains('intro')) {
   filters();
   moon();
   lamps();
+  sway();
 }
 })();

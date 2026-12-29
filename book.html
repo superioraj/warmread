@@ -48,8 +48,13 @@ if(location.protocol!=='file:')for(const w of['medium','light'])document.head.in
 
 <main id="main">
 
-  <div class="hero">
-    <h1>권하는 책</h1>
+  <!-- 머리: 옛 책 한 권. 오른쪽을 다섯 번 꿰매고(오침), 제목은 제첨(제목 쪽지)에 세로로 적었습니다.
+       마우스를 움직이면 표지가 열립니다 (assets/onseo.js 의 sway) -->
+  <div class="hero" data-sway>
+    <div class="tome">
+      <span class="leaf" aria-hidden="true"></span>
+      <div class="cover"><h1>권하는 책</h1></div>
+    </div>
     <p class="desc">구성원들이 직접 추천하는 책</p>
     <p class="verse">책장 앞에서 한참을 서성입니다.<br>당신에게 건네고 싶은 책이 참 많아서요.<br>한 권을 고르면, 그 위에 짧은 편지를 얹어 둘게요.</p>
   </div>

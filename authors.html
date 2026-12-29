@@ -48,8 +48,13 @@ if(location.protocol!=='file:')for(const w of['medium','light'])document.head.in
 
 <main id="main">
 
-  <div class="hero">
-    <h1>작가 소개</h1>
+  <!-- 머리: 족자 한 폭. 제목을 세로로 쓰고 낙관을 찍었습니다.
+       처음에 아래로 펼쳐지고, 마우스를 따라 조금 흔들립니다 (assets/onseo.js 의 sway) -->
+  <div class="hero" data-sway>
+    <div class="jokja">
+      <div class="silk"><h1>작가 소개</h1><span class="seal" aria-hidden="true">溫</span></div>
+      <span class="rod" aria-hidden="true"></span>
+    </div>
     <p class="desc">글을 쓴 사람의 삶과 작품 세계</p>
     <p class="verse">한 문장을 따라 걷다 보니<br>그 문장을 쓴 사람의 하루가 궁금해졌습니다.<br>조금 더 읽고 돌아와, 그 이야기를 들려드릴게요.</p>
   </div>

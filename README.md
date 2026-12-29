@@ -13,7 +13,7 @@ stories.html        책 이야기
 authors.html        작가 소개
 assets/
   style.css         모든 스타일
-  onseo.js          인트로 · 꼬리말의 글자 산 · 스크롤 등장 · 걸러 보기 · 온서 소개의 달과 조명
+  onseo.js          인트로 · 꼬리말의 글자 산 · 스크롤 등장 · 온서 소개의 달과 조명 · 머리의 책·창·족자
   fonts/            글꼴 (솔뫼 김대건체, 溫書 두 글자)
   favicon.svg 외    아이콘, 공유 미리보기 이미지(og.jpg)
 images/             사람 사진 등 (person-01.jpg …)
@@ -40,7 +40,7 @@ tools/
 
 이미지 파일은 `images` 같은 폴더를 만들어 넣어 두면 됩니다.
 
-**영상·팟캐스트** — 유튜브 등의 '퍼가기' 코드(`<iframe …></iframe>`)를 `frame r-video` 안에 붙여 넣습니다.
+**영상** — 유튜브의 '퍼가기' 코드(`<iframe …></iframe>`)를 `frame r-video` 안에 붙여 넣습니다.
 
 **항목 늘리기** — 책 한 권, 사람 한 명, 이야기 한 편은 `<li> … </li>` 한 덩어리입니다. 통째로 복사해 붙이면 늘어납니다.
 
