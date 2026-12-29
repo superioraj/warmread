@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
+  <!-- 거인의 어깨에 앉아 책을 읽는 사람. 바탕·종이·먹 색은 assets/style.css 의 값과 같습니다 -->
+  <rect width="400" height="500" fill="#ECECEA"/>
+
+  <!-- 해와 먼 산 -->
+  <circle cx="316" cy="84" r="28" fill="#F7F7F7"/>
+  <path fill="#E1E1DE" d="M0 300Q60 236 120 276T232 262T326 280T400 246V500H0Z"/>
+  <path fill="#D6D6D2" d="M0 356Q76 308 150 340T300 326T400 334V500H0Z"/>
+
+  <!-- 거인 -->
+  <path fill="#B9B8B3" d="M-20 500C-14 424 22 392 62 380C78 375 82 364 80 346C46 328 32 294 34 252C36 200 66 166 108 166C150 166 180 200 182 252C184 294 170 328 138 346C137 362 144 372 162 374H286C350 378 398 420 404 500Z"/>
+  <g fill="none" stroke="#2A2724" stroke-opacity=".6" stroke-width="4.5" stroke-linecap="round">
+    <path d="M76 256q10 9 20 0M124 256q10 9 20 0M98 292q12 9 24 0"/>
+  </g>
+
+  <!-- 어깨에 앉은 사람 -->
+  <g transform="translate(-42 -72) scale(1.17)" stroke="#2A2724" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="none" stroke-width="15" d="M262 378H300Q312 378 312 390V430h9M246 380H274Q286 380 286 392V438h9"/>
+    <path fill="#F7F7F7" d="M224 385C219 340 227 304 256 304C285 304 293 340 289 385Z"/>
+    <circle cx="256" cy="258" r="44" fill="#F7F7F7"/>
+    <path fill="#2A2724" d="M212 262C206 226 230 208 256 208C286 208 304 230 300 258C292 254 286 246 284 236C268 246 238 246 226 240C224 250 220 258 212 262Z"/>
+    <path fill="#F7F7F7" d="M272 330Q254 318 232 324V362Q254 356 272 368Q290 356 312 362V324Q290 318 272 330Z"/>
+    <path fill="none" d="M272 330V368"/>
+    <path fill="none" stroke-width="3" stroke-opacity=".45" d="M243 336q10-2 19 3M243 347q10-2 19 3M282 339q9-5 19-3M282 350q9-5 19-3"/>
+    <circle cx="232" cy="348" r="8" fill="#F7F7F7" stroke-width="4"/>
+    <circle cx="312" cy="348" r="8" fill="#F7F7F7" stroke-width="4"/>
+    <path fill="none" stroke-width="3.5" d="M256 281q6 5 12 0"/>
+    <g fill="#2A2724" stroke="none"><circle cx="246" cy="265" r="4"/><circle cx="278" cy="265" r="4"/></g>
+  </g>
+</svg>
