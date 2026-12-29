@@ -3,7 +3,7 @@
    · 첫 화면  : 자음이 비처럼 내리고, 글자 산이 솟고, 제목과 메뉴가 차례로 나타납니다.
    · 안쪽 페이지: 꼬리말에 글자 산을 한 번 그립니다. (+ 스크롤 등장, 이야기 걸러 보기)
    · 온서 소개  : 글자 구름이 띄운 달, 사진을 비추는 조명이 마우스를 따라 움직입니다.
-   · 그 밖의 머리: 옛 책 · 창 · 족자가 마우스를 따라 조금 움직입니다.
+   · 그 밖의 머리: 자음으로 그린 책등 · 결 · 원고지가 마우스에 반응합니다.
    ========================================================================== */
 (() => {
 'use strict';
@@ -439,35 +439,274 @@ function moon() {
   });
 }
 
-/* 머리의 물건(옛 책 · 창 · 족자)이 마우스를 따라 조금 움직입니다.
-   머리(<div class="hero" data-sway>)에 마우스의 가로 자리를 --sx(왼쪽 -1 ~ 오른쪽 1)로 넘기고,
-   실제 움직임은 style.css(5-1)가 맡습니다. */
-function sway() {
-  const stage = $('[data-sway]');
-  if (!stage || still || !matchMedia('(hover: hover)').matches) return;
-  let goal = 0, now = 0, frame = 0, prev = 0;
-  const tick = time => {
-    const k = 1 - Math.exp(-Math.min(.05, (time - prev) / 1000) * 6);
-    prev = time;
-    now += (goal - now) * k;
-    stage.style.setProperty('--sx', now.toFixed(3));
-    frame = Math.abs(goal - now) > .002 ? requestAnimationFrame(tick) : 0;
+/* --------------------------------------------------------------------------
+   권하는 책 · 책 이야기 · 작가 소개: 머리의 글자 그림
+   온서 소개의 달처럼 자음으로 은은하게 그리고, 제목은 먹으로 또렷이 둡니다.
+   · 책등(권하는 책)  : 글자를 세로로 쌓은 책들이 제목 양옆에 서 있고, 마우스 가까운 책이 뽑혀 올라옵니다.
+   · 결(책 이야기)    : 제목 위아래로 글자 줄이 물결치고, 마우스를 따라 흐르고 일렁입니다.
+   · 원고지(작가 소개): 칸마다 한 자씩. 마우스가 지나간 칸에 글씨가 써졌다가 스밉니다.
+   -------------------------------------------------------------------------- */
+const pick = random => LETTERS[Math.floor(random() * 14)];
+
+/* 세 그림이 함께 쓰는 틀: 캔버스 크기 맞추기, 제목 자리 재기, 마우스 자리, 움직일 때만 그리기.
+   make(s) 는 한 장면을 지어 '한 걸음 그리는 함수'를 돌려주고, 그 함수는 아직 움직이는 중이면 true 를 돌려줍니다. */
+function stage(canvas, make) {
+  const hero = canvas.parentNode, title = $('h1', hero), desc = $('.desc', hero);
+  const s = { ctx: canvas.getContext('2d'), w: 0, h: 0, d: 1, px: 0, py: 0, on: false, title: null, random: null };
+  const live = !still && matchMedia('(hover: hover)').matches;
+  let step = null, frame = 0, prev = 0;
+
+  const build = () => {
+    let seed = 29;
+    s.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    s.w = canvas.clientWidth;
+    s.h = canvas.clientHeight;
+    s.d = Math.min(2, devicePixelRatio || 1);
+    canvas.width = s.w * s.d;
+    canvas.height = s.h * s.d;
+    // 제목 글씨가 실제로 차지하는 자리(캔버스 기준)
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    s.title = {
+      size: parseFloat(getComputedStyle(title).fontSize),
+      wide: range.getBoundingClientRect().width,
+      top: title.offsetTop,
+      mid: title.offsetTop + title.offsetHeight / 2,
+      bottom: desc ? desc.offsetTop + desc.offsetHeight : title.offsetTop + title.offsetHeight
+    };
+    step = make(s);
+    step(0);
+  };
+  const tick = now => {
+    const dt = Math.min(.05, (now - prev) / 1000);
+    prev = now;
+    frame = step(dt) ? requestAnimationFrame(tick) : 0;        // 다 가라앉으면 멈춥니다
   };
   const wake = () => {
-    if (frame) return;
+    if (frame || !step) return;
     prev = performance.now();
     frame = requestAnimationFrame(tick);
   };
-  addEventListener('pointermove', e => {
-    if (e.pointerType === 'touch') return;
-    const box = stage.getBoundingClientRect();
-    const near = e.clientY > box.top - 60 && e.clientY < box.bottom + 60;   // 머리 가까이에 있을 때만
-    goal = near ? Math.max(-1, Math.min(1, (e.clientX - innerWidth / 2) / (innerWidth / 2))) : 0;
-    wake();
-  }, { passive: true });
-  const away = () => { goal = 0; wake(); };
-  document.documentElement.addEventListener('pointerleave', away);
-  addEventListener('blur', away);
+
+  fonts(['400 16px Solmoe', LETTERS], ['500 60px Solmoe', title.textContent]).then(() => {
+    build();
+    onResize(canvas, build);
+    if (!live) return;
+    addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      const box = canvas.getBoundingClientRect();
+      s.px = e.clientX - box.left;
+      s.py = e.clientY - box.top;
+      s.on = s.py > -40 && s.py < s.h + 40;
+      wake();
+    }, { passive: true });
+    const away = () => { s.on = false; wake(); };
+    document.documentElement.addEventListener('pointerleave', away);
+    addEventListener('blur', away);
+  });
+}
+
+/* 책등: 글자를 세로로 쌓은 책들. 제목은 그 사이에 선, 권하는 한 권입니다. */
+function spines(s) {
+  const { ctx, w, random } = s, cx = w / 2, F = s.title.size;
+  const base = Math.round(s.title.mid + F * .44);            // 책들이 서는 선반(제목의 발치)
+  const reach = Math.min(cx - 8, 620);
+  const books = [];
+  for (const side of [-1, 1]) {
+    for (let x = s.title.wide / 2 + F * .5; x < reach;) {
+      const g = Math.round(12 + random() * 8);               // 글자 크기 = 책의 두께
+      const n = Math.max(2, Math.round(F * (.58 + random()) / g));        // 글자 수 = 책의 키
+      const lean = random() < .1 ? (random() < .5 ? -1 : 1) * (.1 + random() * .12) : 0;   // 가끔 기대어 선 책
+      const tone = .14 + .32 * random(), letters = Array.from({ length: n }, () => pick(random));
+      books.push({ x: cx + side * (x + g / 2), g, lean, letters, alpha: tone * (1 - x / reach) ** .75, near: 0 });
+      x += g + 2 + random() * 3.5 + (lean ? g * .9 : 0) + (random() < .12 ? 10 + random() * 16 : 0);
+    }
+  }
+  const shelf = ctx.createLinearGradient(cx - reach, 0, cx + reach, 0);
+  shelf.addColorStop(0, 'rgba(42,39,36,0)');
+  shelf.addColorStop(.5, 'rgba(42,39,36,.2)');
+  shelf.addColorStop(1, 'rgba(42,39,36,0)');
+
+  return dt => {
+    const k = 1 - Math.exp(-dt * 9), close = s.on && Math.abs(s.py - base + F * .4) < 170;
+    let moving = false;
+    ctx.setTransform(s.d, 0, 0, s.d, 0, 0);
+    ctx.clearRect(0, 0, w, s.h);
+    ctx.fillStyle = shelf;
+    ctx.fillRect(cx - reach, base + 2, reach * 2, 1);
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const b of books) {
+      const goal = close ? Math.max(0, 1 - Math.abs(s.px - b.x) / 46) ** 2 : 0;
+      if (Math.abs(goal - b.near) > .004) moving = true;
+      b.near += (goal - b.near) * k;
+      const cos = Math.cos(b.lean) * s.d, sin = Math.sin(b.lean) * s.d;
+      ctx.setTransform(cos, sin, -sin, cos, b.x * s.d, (base - b.near * 13) * s.d);   // 뽑혀 올라오는 만큼
+      ctx.globalAlpha = Math.min(.9, b.alpha + b.near * .5);
+      ctx.font = '400 ' + b.g + 'px Solmoe,serif';
+      b.letters.forEach((g, i) => ctx.fillText(g, 0, -(i + .52) * b.g * .97));
+    }
+    ctx.globalAlpha = 1;
+    return moving;
+  };
+}
+
+/* 결: 이야기가 흐르듯 물결치는 글자 줄. 제목에 가까운 줄일수록 짙습니다. */
+function waves(s) {
+  const { ctx, w, h, random } = s, cx = w / 2, reach = Math.min(cx - 4, 660);
+  const lines = [];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const y = side < 0 ? s.title.top - 20 - i * 31 : s.title.bottom + 30 + i * 31;
+      if (y < 16 || y > h - 16) continue;
+      const g = 15.5 - i * 1.6, gap = g * 1.22;
+      lines.push({
+        y, g, gap, pace: 1 + i * .22,
+        amp: 6 + i * 4.5 + random() * 3, len: 330 + random() * 230, turn: random() * 6.28,
+        alpha: .36 - i * .1,
+        letters: Array.from({ length: Math.floor(reach * 2 / gap) }, () => pick(random))
+      });
+    }
+  }
+  const at = { x: cx, y: h / 2, here: 0 };                   // 마우스를 부드럽게 따라가는 자리
+  let flow = 0, speed = 0, last = null;
+
+  return dt => {
+    const k = 1 - Math.exp(-dt * 6);
+    if (s.on && last !== null) speed += (s.px - last) * .0011;   // 마우스가 움직인 만큼 결이 흘러갑니다
+    last = s.on ? s.px : null;
+    speed *= Math.exp(-dt * 3.2);
+    flow += speed;
+    at.x += (s.px - at.x) * k;
+    at.y += (s.py - at.y) * k;
+    at.here += ((s.on ? 1 : 0) - at.here) * k;
+
+    ctx.setTransform(s.d, 0, 0, s.d, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const l of lines) {
+      ctx.font = '400 ' + l.g + 'px Solmoe,serif';
+      const wave = 6.283 / l.len, lift = Math.exp(-(((l.y - at.y) / 120) ** 2)) * at.here;
+      l.letters.forEach((g, j) => {
+        const x = cx - reach + (j + .5) * l.gap;
+        const fade = (1 - Math.abs(x - cx) / reach) ** 1.15;
+        const swell = lift * Math.exp(-(((x - at.x) / 170) ** 2));          // 마우스 둘레에서 결이 일어납니다
+        const amp = l.amp * (1 + 1.7 * swell), angle = x * wave + l.turn + flow * l.pace;
+        const tilt = Math.atan(Math.cos(angle) * amp * wave), cos = Math.cos(tilt) * s.d, sin = Math.sin(tilt) * s.d;
+        ctx.setTransform(cos, sin, -sin, cos, x * s.d, (l.y + Math.sin(angle) * amp) * s.d);
+        ctx.globalAlpha = Math.min(.8, l.alpha * fade * (1 + .9 * swell));
+        ctx.fillText(g, 0, 0);
+      });
+    }
+    ctx.globalAlpha = 1;
+    return Math.abs(speed) > .0003 || Math.abs((s.on ? 1 : 0) - at.here) > .004
+      || (s.on && Math.abs(s.px - at.x) + Math.abs(s.py - at.y) > .3);
+  };
+}
+
+/* 원고지: 위쪽 줄에는 이미 글이 적혀 있고, 아래는 아직 빈 칸입니다. 마우스가 지나가면 그 칸에 글씨가 써집니다. */
+function sheet(s) {
+  const { ctx, w, h, random } = s, cx = w / 2;
+  const c = Math.round(Math.max(20, Math.min(27, w / 46)));   // 한 칸
+  const pitch = c + Math.round(c * .36);                      // 칸 + 줄 사이의 좁은 띠
+  const cols = Math.min(42, Math.floor((w - 12) / c)), rows = Math.max(3, Math.min(9, Math.floor((h - 20 + pitch - c) / pitch)));
+  const tall = rows * pitch - (pitch - c), heart = (s.title.top + s.title.bottom) / 2;      // 제목을 가운데에 두고 펼칩니다
+  const left = Math.round(cx - cols * c / 2), top = Math.round(Math.max(6, Math.min(h - tall - 6, heart - tall / 2)));
+  // 제목과 소개 글이 놓인 자리는 비워 둡니다
+  const box = { l: cx - s.title.wide / 2 - c * .8, r: cx + s.title.wide / 2 + c * .8, t: s.title.top + s.title.size * .02, b: s.title.bottom + 6 };
+
+  const cells = [];
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const x = left + col * c, y = top + r * pitch, mx = x + c / 2, my = y + c / 2;
+      const u = Math.abs(mx - cx) / (cols * c / 2), v = Math.abs(my - top - tall / 2) / (rows * pitch / 2);
+      const edge = Math.min(1, 1.3 * (1 - u ** 2)) * Math.min(1, 1.45 * (1 - v ** 2.2));    // 가장자리로 갈수록 옅게
+      const out = Math.hypot(Math.max(box.l - mx, 0, mx - box.r), Math.max(box.t - my, 0, my - box.b));
+      const show = Math.max(0, edge) * Math.min(1, out / (c * 2.7)) ** 1.3;                  // 제목 둘레는 스미듯 비움
+      cells.push({ x, y, r, col, show, g: '', ink: 0, age: 9, fixed: false });
+    }
+  }
+  // 이미 적힌 글: 제목 위쪽 줄에, 첫 칸을 들여 쓰고 낱말마다 한 칸씩 띄웁니다
+  const written = cells.filter(cell => cell.y + c < box.t - c * .4);
+  let word = 0, n = -1, stop = written.length - Math.round(cols * (.35 + random() * .3));
+  written.forEach((cell, i) => {
+    if (i >= stop) return;
+    if (cell.col === 0 && n < 0) { n = 0; word = 2 + Math.floor(random() * 4); return; }     // 문단 첫 칸 들여쓰기
+    if (n < 0) n = 0;
+    if (word === 0) { word = 2 + Math.floor(random() * 4); return; }                        // 띄어쓰기
+    word--;
+    cell.g = pick(random);
+    cell.fixed = true;
+    cell.ink = .5 + random() * .5;
+  });
+
+  // 칸의 줄은 한 번만 그려 둡니다
+  const grid = document.createElement('canvas');
+  grid.width = s.w * s.d;
+  grid.height = s.h * s.d;
+  const a = grid.getContext('2d');
+  a.scale(s.d, s.d);
+  a.strokeStyle = INK;
+  a.lineWidth = 1;
+  for (const cell of cells) {
+    if (cell.show < .03) continue;
+    a.globalAlpha = .095 * cell.show;
+    a.strokeRect(cell.x + .5, cell.y + .5, c, c);
+  }
+
+  const find = (x, y) => {
+    const col = Math.floor((x - left) / c), r = Math.floor((y - top) / pitch);
+    return col < 0 || col >= cols || r < 0 || r >= rows || y - top - r * pitch > c ? null : cells[r * cols + col];
+  };
+  const fresh = new Set();
+  let last = null, count = 0;
+
+  return dt => {
+    // 마우스가 지나온 길을 따라, 빈 칸에 ㄱ ㄴ ㄷ … 차례로 씁니다
+    if (s.on) {
+      const from = last || { x: s.px, y: s.py }, far = Math.hypot(s.px - from.x, s.py - from.y);
+      for (let i = 0, steps = Math.max(1, Math.ceil(far / (c / 2))); i <= steps; i++) {
+        const cell = find(from.x + (s.px - from.x) * i / steps, from.y + (s.py - from.y) * i / steps);
+        if (!cell || cell.fixed || cell.show < .12) continue;
+        if (!fresh.has(cell) || cell.age > 3.4) cell.g = LETTERS[count++ % 14];
+        cell.age = 0;
+        fresh.add(cell);
+      }
+      last = { x: s.px, y: s.py };
+    } else last = null;
+
+    ctx.setTransform(s.d, 0, 0, s.d, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(grid, 0, 0, w, h);
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '400 ' + Math.round(c * .64) + 'px Solmoe,serif';
+    for (const cell of cells) {
+      if (!cell.fixed) continue;
+      ctx.globalAlpha = .3 * cell.ink * cell.show;
+      ctx.fillText(cell.g, cell.x + c / 2, cell.y + c / 2 + 1);
+    }
+    for (const cell of fresh) {
+      cell.age += dt;
+      const goal = cell.age < 3.4 ? 1 : 0;                                  // 잠시 머물다 종이에 스밉니다
+      cell.ink += (goal - cell.ink) * (1 - Math.exp(-dt * (goal ? 13 : 1.3)));
+      if (!goal && cell.ink < .012) { cell.ink = 0; fresh.delete(cell); continue; }
+      ctx.globalAlpha = .62 * cell.ink * Math.min(1, cell.show * 1.6);
+      ctx.fillText(cell.g, cell.x + c / 2, cell.y + c / 2 + 1);
+    }
+    ctx.globalAlpha = 1;
+    return fresh.size > 0;
+  };
+}
+
+function lettered() {
+  const canvas = $('.art');
+  const make = canvas && { spines, waves, sheet }[canvas.dataset.art];
+  if (make) stage(canvas, make);
 }
 
 /* 온서 소개: 사진 위에서는 마우스가 조명입니다.
@@ -525,6 +764,6 @@ if (document.body.classList.contains('intro')) {
   filters();
   moon();
   lamps();
-  sway();
+  lettered();
 }
 })();

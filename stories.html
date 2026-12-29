@@ -48,16 +48,13 @@ if(location.protocol!=='file:')for(const w of['medium','light'])document.head.in
 
 <main id="main">
 
-  <!-- 머리: 띠살 창. 처음에 두 문이 양쪽으로 열리며 제목이 보이고,
-       마우스를 따라 문이 조금씩 움직입니다 (assets/onseo.js 의 sway) -->
-  <div class="hero" data-sway>
-    <div class="lattice">
-      <span class="door l" aria-hidden="true"></span>
-      <h1>책 이야기</h1>
-      <span class="door r" aria-hidden="true"></span>
-    </div>
+  <!-- 머리: 제목 위아래로 글자 줄이 물결칩니다.
+       마우스를 따라 결이 흐르고 일렁입니다 (assets/onseo.js 의 waves) -->
+  <div class="hero lettered">
+    <h1>책 이야기</h1>
     <p class="desc">책을 주제로 나누는 유튜브 영상</p>
     <p class="verse">같은 책을 읽고도 저마다 다른 곳에<br>밑줄을 그었습니다.<br>곧 그 밑줄에 담긴 이야기를 영상으로 전할게요.</p>
+    <canvas class="art" data-art="waves" aria-hidden="true"></canvas>
   </div>
 
   <div class="sections">
