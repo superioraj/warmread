@@ -13,9 +13,10 @@ stories.html        책 이야기
 authors.html        작가 소개
 assets/
   style.css         모든 스타일
-  onseo.js          인트로 · 꼬리말의 글자 산 · 스크롤 등장 · 걸러 보기
+  onseo.js          인트로 · 꼬리말의 글자 산 · 스크롤 등장 · 걸러 보기 · 온서 소개의 달과 조명
   fonts/            글꼴 (솔뫼 김대건체, 溫書 두 글자)
   favicon.svg 외    아이콘, 공유 미리보기 이미지(og.jpg)
+images/             사람 사진 등 (person-01.jpg …)
 tools/
   build-fonts.py    글꼴 다시 만들기 (선택)
 ```

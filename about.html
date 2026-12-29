@@ -48,10 +48,12 @@ if(location.protocol!=='file:')for(const w of['medium','light'])document.head.in
 
 <main id="main">
 
-  <div class="hero">
+  <!-- 글자 구름이 띄운 달: 마우스를 움직이면 구름이 비켜나고 달이 따라 기웁니다 (assets/onseo.js 의 moon) -->
+  <div class="hero moonlit">
     <h1>온서 소개</h1>
     <p class="desc">온서의 철학과 함께하는 사람들</p>
     <p class="verse">우리가 처음 한자리에 앉았던 날을<br>천천히 글로 옮기고 있습니다.<br>첫 문장을 다 쓰면, 이곳에서 인사드릴게요.</p>
+    <canvas class="moon" aria-hidden="true"></canvas>
   </div>
 
   <div class="sections">
@@ -105,10 +107,10 @@ if(location.protocol!=='file:')for(const w of['medium','light'])document.head.in
       <ul class="people">
         <!-- 한 사람: <li class="person"> … </li> 를 복사하면 한 명이 늘어납니다 -->
         <li class="person">
-          <div class="frame r-portrait" data-slot="사진 4:5"></div>
-          <h3 data-slot="이름"></h3>
+          <div class="frame r-portrait" data-slot="사진 4:5"><img src="images/person-01.jpg" alt="런모어"></div>
+          <h3 data-slot="이름">런모어</h3>
           <p class="meta" data-slot="맡은 일"></p>
-          <p class="line" data-slot="좋아하는 문장이나 한 줄 소개"></p>
+          <p class="line" data-slot="좋아하는 문장이나 한 줄 소개">두려워 말라 내가 너와 함께 함이니라</p>
         </li>
         <li class="person">
           <div class="frame r-portrait" data-slot="사진 4:5"><img src="images/person-02.svg" alt="거인의 어깨에 앉아 책을 읽는 캐릭터"></div>

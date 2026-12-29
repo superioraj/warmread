@@ -2,6 +2,7 @@
    온서 溫書 — 자음이 내려 산이 되는 풍경
    · 첫 화면  : 자음이 비처럼 내리고, 글자 산이 솟고, 제목과 메뉴가 차례로 나타납니다.
    · 안쪽 페이지: 꼬리말에 글자 산을 한 번 그립니다. (+ 스크롤 등장, 이야기 걸러 보기)
+   · 온서 소개  : 글자 구름이 띄운 달, 사진을 비추는 조명이 마우스를 따라 움직입니다.
    ========================================================================== */
 (() => {
 'use strict';
@@ -285,17 +286,191 @@ function filters() {
   }
 }
 
-/* 메뉴에 마우스를 올리면 붓으로 쓰듯 한 글자씩 다시 써집니다.
-   글자마다 <span class="stroke">로 나누고, 실제 움직임은 style.css(.menu .stroke)가 맡습니다. */
-function brushMenu() {
+/* --------------------------------------------------------------------------
+   온서 소개: 글자 구름이 띄운 달
+   구름을 그려서 달을 드러내는 옛 그림의 방법(홍운탁월)을 자음으로 옮겼습니다.
+   달은 비워 둔 종이이고, 둘레의 자음이 구름입니다.
+   마우스가 지나가면 구름이 안개처럼 비켜나고, 달은 마우스 쪽으로 조금 기웁니다.
+   마우스가 달에 닿으면 달무리가 따듯하게 번집니다(溫).
+   -------------------------------------------------------------------------- */
+function moon() {
+  const canvas = $('.moon');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const live = !still && matchMedia('(hover: hover)').matches;
+  const pointer = { x: 0, y: 0, on: false };
+  const lean = { x: 0, y: 0, warm: 0 };          // 달이 기운 만큼, 달무리의 온기(0~1)
+  let w = 0, h = 0, d = 1, R = 0, bits = [], seed = 41, frame = 0, prev = 0;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+  const build = () => {
+    seed = 41;
+    w = canvas.clientWidth; h = canvas.clientHeight;
+    d = Math.min(2, devicePixelRatio || 1);
+    canvas.width = w * d;
+    canvas.height = h * d;
+    const title = $('h1', canvas.parentNode);               // 달은 제목이 들어앉을 만큼만 큽니다
+    const fit = title ? parseFloat(getComputedStyle(title).fontSize) * 3 : 215;
+    R = Math.min(w * .36, h * .33, fit, 215);               // 달의 반지름
+    const ax = Math.min(w * .5, R * 3.5), ay = h * .5;      // 구름이 퍼지는 범위(가로로 길게)
+    const unit = Math.max(12, Math.min(19, R * .09));
+    const tries = Math.round(4 * ax * ay / (unit * unit) * 2.6);
+
+    bits = [];
+    for (let i = 0; i < tries; i++) {
+      const x = (random() * 2 - 1) * ax, y = (random() * 2 - 1) * ay;
+      const r = Math.hypot(x, y), far = Math.hypot(x / ax, y / ay);
+      const dice = random(), tone = random(), g = LETTERS[Math.floor(random() * 14)];
+      const scale = random(), turn = random(), depth = random();
+      if (r < R * .93 || far >= 1) continue;
+      const out = (r - R) / R;                                // 달 가장자리에서 얼마나 멀리 있는지
+      // 달 둘레의 짙은 띠: 오른쪽 위는 구름이 걷혀 달이 여백으로 풀립니다.
+      const open = .5 + .5 * Math.cos(Math.atan2(y, x) + .8);
+      const ring = Math.exp(-((out / .13) ** 2)) * (1 - .86 * open ** 1.8) * .9;
+      // 가로로 길게 흐르는 구름의 결
+      const drift = .5 + .5 * Math.sin(y / R * 5.2 + Math.sin(x / R * 1.15 + 1.7) * 1.3 + 1.1);
+      const cloud = (1 - far) ** .9 * Math.exp(-((out / 1.7) ** 2)) * drift ** 2.4 * .8;
+      const dense = Math.max(ring, cloud);
+      if (dice > dense) continue;
+      bits.push({
+        x, y, g,
+        size: Math.round(unit * (.78 + Math.floor(scale * 4) * .16)),
+        turn: (turn - .5) * 1.1,
+        alpha: (.09 + .33 * dense) * (.6 + .4 * tone) * Math.min(1, (1 - far) * 3.2),
+        z: .25 + .75 * depth,                                 // 깊이: 가까운 글자일수록 많이 움직입니다
+        ox: 0, oy: 0, ot: 0
+      });
+    }
+    bits.sort((a, b) => a.size - b.size);                     // 같은 크기끼리 모아 그립니다
+    draw();
+  };
+
+  const draw = () => {
+    const cx = w / 2, cy = h / 2;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let size = 0;
+    for (const b of bits) {
+      if (b.size !== size) ctx.font = '400 ' + (size = b.size) + 'px Solmoe,serif';
+      const t = b.turn + b.ot, cos = Math.cos(t) * d, sin = Math.sin(t) * d;
+      ctx.setTransform(cos, sin, -sin, cos, (cx + b.x + b.ox) * d, (cy + b.y + b.oy) * d);
+      ctx.globalAlpha = b.alpha;
+      ctx.fillText(b.g, 0, 0);
+    }
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    ctx.globalAlpha = 1;
+
+    const mx = cx + lean.x, my = cy + lean.y, warm = lean.warm;
+    if (warm > .004) {                                        // 달무리
+      const halo = ctx.createRadialGradient(mx, my, R * .92, mx, my, R * 1.62);
+      halo.addColorStop(0, 'rgba(255,242,220,' + .5 * warm + ')');
+      halo.addColorStop(.45, 'rgba(255,243,222,' + .16 * warm + ')');
+      halo.addColorStop(1, 'rgba(255,243,222,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(mx, my, R * 1.62, 0, 7);
+      ctx.fill();
+    }
+    // 달: 종이보다 조금 더 흰 여백. 마우스가 닿으면 온기가 돕니다.
+    ctx.fillStyle = 'rgb(' + Math.round(252 + 2 * warm) + ',' + Math.round(252 - warm) + ',' + Math.round(250 - 6 * warm) + ')';
+    ctx.beginPath();
+    ctx.arc(mx, my, R, 0, 7);
+    ctx.fill();
+  };
+
+  const tick = now => {
+    const dt = Math.min(.05, (now - prev) / 1000);
+    prev = now;
+    const k = 1 - Math.exp(-dt * 5.5), cx = w / 2, cy = h / 2;
+    const nx = pointer.on ? Math.max(-1, Math.min(1, (pointer.x - cx) / (w / 2))) : 0;
+    const ny = pointer.on ? Math.max(-1, Math.min(1, (pointer.y - cy) / (h / 2))) : 0;
+    const touch = pointer.on && Math.hypot(pointer.x - cx - lean.x, pointer.y - cy - lean.y) < R ? 1 : 0;
+    const reach = Math.max(90, R * .62);                      // 마우스 둘레에서 구름이 비켜나는 범위
+    let rest = Math.abs(nx * R * .07 - lean.x) + Math.abs(ny * R * .05 - lean.y) + Math.abs(touch - lean.warm) * 8;
+
+    lean.x += (nx * R * .07 - lean.x) * k;
+    lean.y += (ny * R * .05 - lean.y) * k;
+    lean.warm += (touch - lean.warm) * (1 - Math.exp(-dt * 3.2));
+
+    for (const b of bits) {
+      let tx = -nx * 20 * b.z, ty = -ny * 11 * b.z, tt = 0;
+      if (pointer.on) {
+        const dx = cx + b.x + tx - pointer.x, dy = cy + b.y + ty - pointer.y, far = Math.hypot(dx, dy) || 1;
+        if (far < reach) {
+          const push = (1 - far / reach) ** 2;
+          tx += dx / far * push * reach * .42;
+          ty += dy / far * push * reach * .42;
+          tt = push * (b.z - .6) * 2.2;
+        }
+      }
+      rest = Math.max(rest, Math.abs(tx - b.ox), Math.abs(ty - b.oy));
+      b.ox += (tx - b.ox) * k;
+      b.oy += (ty - b.oy) * k;
+      b.ot += (tt - b.ot) * k;
+    }
+    draw();
+    frame = rest > .06 ? requestAnimationFrame(tick) : 0;      // 다 가라앉으면 멈춥니다
+  };
+  const wake = () => {
+    if (frame) return;
+    prev = performance.now();
+    frame = requestAnimationFrame(tick);
+  };
+
+  fonts(['400 16px Solmoe', LETTERS]).then(() => {
+    build();
+    onResize(canvas, build);
+    if (!live) return;
+    addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      const box = canvas.getBoundingClientRect();
+      pointer.x = e.clientX - box.left;
+      pointer.y = e.clientY - box.top;
+      pointer.on = pointer.y > -60 && pointer.y < h + 60;     // 달 가까이에 있을 때만
+      wake();
+    }, { passive: true });
+    const away = () => { pointer.on = false; wake(); };
+    document.documentElement.addEventListener('pointerleave', away);
+    addEventListener('blur', away);
+  });
+}
+
+/* 온서 소개: 사진 위에서는 마우스가 조명입니다.
+   사진을 한 겹 더 올려 밝게 해 두고(.lit), 마우스 자리만 드러냅니다. 자리는 --lx, --ly 로 style.css 에 넘깁니다. */
+function lamps() {
   if (still) return;
-  for (const link of $$('.menu a')) {
-    const text = link.textContent;
-    link.setAttribute('aria-label', text);
-    link.textContent = '';
+  for (const frame of $$('.person .frame')) {
+    const photo = $('img', frame);
+    if (!photo) continue;
+    const lit = photo.cloneNode();
+    lit.className = 'lit';
+    lit.alt = '';
+    lit.setAttribute('aria-hidden', 'true');
+    frame.append(lit);
+    frame.classList.add('lamp');
+    frame.addEventListener('pointermove', e => {
+      const box = frame.getBoundingClientRect();
+      frame.style.setProperty('--lx', ((e.clientX - box.left) / box.width * 100).toFixed(1) + '%');
+      frame.style.setProperty('--ly', ((e.clientY - box.top) / box.height * 100).toFixed(1) + '%');
+    }, { passive: true });
+  }
+}
+
+/* 마우스를 올리면 붓으로 쓰듯 한 글자씩 다시 써집니다(메뉴, 사람 이름).
+   글자마다 <span class="stroke">로 나누고, 실제 움직임은 style.css(.stroke)가 맡습니다. */
+function brushText(selector) {
+  if (still) return;
+  for (const el of $$(selector)) {
+    const text = el.textContent;
+    if (!text.trim() || el.children.length) continue;         // 비어 있는 자리(안내 문구)는 그대로 둡니다
+    el.setAttribute('aria-label', text);
+    el.textContent = '';
     const line = document.createElement('span');   // 링크가 flex라서, 띄어쓰기를 지키려면 한 줄로 묶어야 합니다
     line.setAttribute('aria-hidden', 'true');
-    link.append(line);
+    el.append(line);
     let i = 0;
     for (const ch of text) {
       if (!ch.trim()) { line.append(ch); continue; }
@@ -309,12 +484,14 @@ function brushMenu() {
   }
 }
 
-brushMenu();
+brushText('.menu a, .person h3');
 if (document.body.classList.contains('intro')) {
   intro();
 } else {
   footerHills();
   reveal();
   filters();
+  moon();
+  lamps();
 }
 })();
