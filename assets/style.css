@@ -111,6 +111,8 @@ button{appearance:none;font:inherit;color:inherit;background:none;border:0;paddi
 .prose p{font:400 clamp(15px,1.15vw,17px)/1.95 var(--sans);color:var(--ink-80)}
 .prose p + p{margin-top:1.1em}
 .prose .lead{font:400 clamp(20px,2.1vw,27px)/1.75 Solmoe,serif;color:var(--ink);text-align:center;text-wrap:balance;margin-bottom:1.5em}
+/* 줄이 바뀌어도 한 덩어리로 붙어 다닐 말: <span class="keep">오래 머뭅니다.</span> */
+.keep{display:inline-block}
 .meta{font:400 13px/1.6 var(--sans);letter-spacing:.02em;color:var(--ink-60)}
 .label{font:500 12px/1.4 var(--sans);letter-spacing:.14em;color:var(--ink-60)}
 .more{display:inline-block;font:500 14px/1.4 var(--sans);letter-spacing:.02em;padding:4px 1px;border-bottom:1px solid currentColor;transition:opacity .2s}
