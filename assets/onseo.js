@@ -285,6 +285,31 @@ function filters() {
   }
 }
 
+/* 메뉴에 마우스를 올리면 붓으로 쓰듯 한 글자씩 다시 써집니다.
+   글자마다 <span class="stroke">로 나누고, 실제 움직임은 style.css(.menu .stroke)가 맡습니다. */
+function brushMenu() {
+  if (still) return;
+  for (const link of $$('.menu a')) {
+    const text = link.textContent;
+    link.setAttribute('aria-label', text);
+    link.textContent = '';
+    const line = document.createElement('span');   // 링크가 flex라서, 띄어쓰기를 지키려면 한 줄로 묶어야 합니다
+    line.setAttribute('aria-hidden', 'true');
+    link.append(line);
+    let i = 0;
+    for (const ch of text) {
+      if (!ch.trim()) { line.append(ch); continue; }
+      const span = document.createElement('span');
+      span.className = 'stroke';
+      span.dataset.c = ch;
+      span.style.setProperty('--i', i++);
+      span.textContent = ch;
+      line.append(span);
+    }
+  }
+}
+
+brushMenu();
 if (document.body.classList.contains('intro')) {
   intro();
 } else {
