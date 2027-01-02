@@ -298,7 +298,6 @@ function moon() {
   const canvas = $('.moon');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  const live = !still && matchMedia('(hover: hover)').matches;
   const pointer = { x: 0, y: 0, on: false };
   const lean = { x: 0, y: 0, warm: 0 };          // 달이 기운 만큼, 달무리의 온기(0~1)
   let w = 0, h = 0, d = 1, R = 0, bits = [], seed = 41, frame = 0, prev = 0;
@@ -424,18 +423,14 @@ function moon() {
   fonts(['400 16px Solmoe', LETTERS]).then(() => {
     build();
     onResize(canvas, build);
-    if (!live) return;
-    addEventListener('pointermove', e => {
-      if (e.pointerType === 'touch') return;
+    if (still) return;
+    follow((x, y) => {
       const box = canvas.getBoundingClientRect();
-      pointer.x = e.clientX - box.left;
-      pointer.y = e.clientY - box.top;
+      pointer.x = x - box.left;
+      pointer.y = y - box.top;
       pointer.on = pointer.y > -60 && pointer.y < h + 60;     // 달 가까이에 있을 때만
       wake();
-    }, { passive: true });
-    const away = () => { pointer.on = false; wake(); };
-    document.documentElement.addEventListener('pointerleave', away);
-    addEventListener('blur', away);
+    }, () => { pointer.on = false; wake(); });
   });
 }
 
@@ -448,12 +443,21 @@ function moon() {
    -------------------------------------------------------------------------- */
 const pick = random => LETTERS[Math.floor(random() * 14)];
 
+/* 마우스가 움직이거나 손가락이 닿아 움직일 때 move(x, y)를, 화면을 떠나면 away()를 부릅니다.
+   터치 화면에서는 스크롤하는 손가락의 자리가 곧 마우스 자리입니다. */
+function follow(move, away) {
+  addEventListener('pointermove', e => { if (e.pointerType !== 'touch') move(e.clientX, e.clientY); }, { passive: true });
+  const touch = e => (e.touches[0] ? move(e.touches[0].clientX, e.touches[0].clientY) : away());
+  for (const type of ['touchstart', 'touchmove']) addEventListener(type, touch, { passive: true });
+  for (const type of ['touchend', 'touchcancel', 'blur']) addEventListener(type, away, { passive: true });
+  document.documentElement.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') away(); });
+}
+
 /* 세 그림이 함께 쓰는 틀: 캔버스 크기 맞추기, 제목 자리 재기, 마우스 자리, 움직일 때만 그리기.
    make(s) 는 한 장면을 지어 '한 걸음 그리는 함수'를 돌려주고, 그 함수는 아직 움직이는 중이면 true 를 돌려줍니다. */
 function stage(canvas, make) {
   const hero = canvas.parentNode, title = $('h1', hero), desc = $('.desc', hero);
   const s = { ctx: canvas.getContext('2d'), w: 0, h: 0, d: 1, px: 0, py: 0, on: false, title: null, random: null };
-  const live = !still && matchMedia('(hover: hover)').matches;
   let step = null, frame = 0, prev = 0;
 
   const build = () => {
@@ -491,34 +495,31 @@ function stage(canvas, make) {
   fonts(['400 16px Solmoe', LETTERS], ['500 60px Solmoe', title.textContent]).then(() => {
     build();
     onResize(canvas, build);
-    if (!live) return;
-    addEventListener('pointermove', e => {
-      if (e.pointerType === 'touch') return;
+    if (still) return;
+    follow((x, y) => {
       const box = canvas.getBoundingClientRect();
-      s.px = e.clientX - box.left;
-      s.py = e.clientY - box.top;
+      s.px = x - box.left;
+      s.py = y - box.top;
       s.on = s.py > -40 && s.py < s.h + 40;
       wake();
-    }, { passive: true });
-    const away = () => { s.on = false; wake(); };
-    document.documentElement.addEventListener('pointerleave', away);
-    addEventListener('blur', away);
+    }, () => { s.on = false; wake(); });
   });
 }
 
 /* 책등: 글자를 세로로 쌓은 책들. 제목은 그 사이에 선, 권하는 한 권입니다. */
 function spines(s) {
   const { ctx, w, random } = s, cx = w / 2, F = s.title.size;
-  const base = Math.round(s.title.mid + F * .44);            // 책들이 서는 선반(제목의 발치)
+  const below = cx - s.title.wide / 2 < 150;                 // 좁은 화면: 제목 옆에 설 자리가 없으면 소개 글 아래에 선반을 놓습니다
+  const base = Math.round(below ? Math.min(s.h - 14, s.title.bottom + F * 1.9) : s.title.mid + F * .44);   // 책들이 서는 선반
   const reach = Math.min(cx - 8, 620);
   const books = [];
   for (const side of [-1, 1]) {
-    for (let x = s.title.wide / 2 + F * .5; x < reach;) {
+    for (let x = below ? 2 + random() * 3 : s.title.wide / 2 + F * .5; x < reach;) {
       const g = Math.round(12 + random() * 8);               // 글자 크기 = 책의 두께
-      const n = Math.max(2, Math.round(F * (.58 + random()) / g));        // 글자 수 = 책의 키
+      const n = Math.max(2, Math.round(F * (below ? .5 + random() * .75 : .58 + random()) / g));   // 글자 수 = 책의 키
       const lean = random() < .1 ? (random() < .5 ? -1 : 1) * (.1 + random() * .12) : 0;   // 가끔 기대어 선 책
       const tone = .14 + .32 * random(), letters = Array.from({ length: n }, () => pick(random));
-      books.push({ x: cx + side * (x + g / 2), g, lean, letters, alpha: tone * (1 - x / reach) ** .75, near: 0 });
+      books.push({ x: cx + side * (x + g / 2), g, lean, letters, alpha: tone * (1 - x / reach) ** (below ? .55 : .75), near: 0 });
       x += g + 2 + random() * 3.5 + (lean ? g * .9 : 0) + (random() < .12 ? 10 + random() * 16 : 0);
     }
   }
@@ -528,7 +529,7 @@ function spines(s) {
   shelf.addColorStop(1, 'rgba(42,39,36,0)');
 
   return dt => {
-    const k = 1 - Math.exp(-dt * 9), close = s.on && Math.abs(s.py - base + F * .4) < 170;
+    const k = 1 - Math.exp(-dt * 9), close = s.on && Math.abs(s.py - base + F * .4) < (below ? 110 : 170);
     let moving = false;
     ctx.setTransform(s.d, 0, 0, s.d, 0, 0);
     ctx.clearRect(0, 0, w, s.h);
@@ -611,6 +612,7 @@ function waves(s) {
 function sheet(s) {
   const { ctx, w, h, random } = s, cx = w / 2;
   const c = Math.round(Math.max(20, Math.min(27, w / 46)));   // 한 칸
+  const narrow = w < 560;
   const pitch = c + Math.round(c * .36);                      // 칸 + 줄 사이의 좁은 띠
   const cols = Math.min(42, Math.floor((w - 12) / c)), rows = Math.max(3, Math.min(9, Math.floor((h - 20 + pitch - c) / pitch)));
   const tall = rows * pitch - (pitch - c), heart = (s.title.top + s.title.bottom) / 2;      // 제목을 가운데에 두고 펼칩니다
@@ -625,7 +627,7 @@ function sheet(s) {
       const u = Math.abs(mx - cx) / (cols * c / 2), v = Math.abs(my - top - tall / 2) / (rows * pitch / 2);
       const edge = Math.min(1, 1.3 * (1 - u ** 2)) * Math.min(1, 1.45 * (1 - v ** 2.2));    // 가장자리로 갈수록 옅게
       const out = Math.hypot(Math.max(box.l - mx, 0, mx - box.r), Math.max(box.t - my, 0, my - box.b));
-      const show = Math.max(0, edge) * Math.min(1, out / (c * 2.7)) ** 1.3;                  // 제목 둘레는 스미듯 비움
+      const show = Math.max(0, edge) * Math.min(1, out / (c * (narrow ? 1.5 : 2.7))) ** 1.3;   // 제목 둘레는 스미듯 비움
       cells.push({ x, y, r, col, show, g: '', ink: 0, age: 9, fixed: false });
     }
   }
@@ -653,7 +655,7 @@ function sheet(s) {
   a.lineWidth = 1;
   for (const cell of cells) {
     if (cell.show < .03) continue;
-    a.globalAlpha = .095 * cell.show;
+    a.globalAlpha = (narrow ? .13 : .095) * cell.show;
     a.strokeRect(cell.x + .5, cell.y + .5, c, c);
   }
 
@@ -722,12 +724,25 @@ function lamps() {
     lit.setAttribute('aria-hidden', 'true');
     frame.append(lit);
     frame.classList.add('lamp');
-    frame.addEventListener('pointermove', e => {
+    const aim = e => {
       const box = frame.getBoundingClientRect();
       frame.style.setProperty('--lx', ((e.clientX - box.left) / box.width * 100).toFixed(1) + '%');
       frame.style.setProperty('--ly', ((e.clientY - box.top) / box.height * 100).toFixed(1) + '%');
-    }, { passive: true });
+    };
+    frame.addEventListener('pointermove', aim, { passive: true });
+    frame.addEventListener('pointerdown', aim, { passive: true });    // 터치 화면: 누른 자리를 비춥니다
   }
+}
+
+/* 터치 화면에는 '마우스를 올린다'가 없으므로, 스크롤하다 화면 가운데 띠를 지나는 것을 올린 것으로 칩니다.
+   그 동안 .on 이 붙고, 모양은 style.css 의 .on 규칙이 맡습니다(낙관 · 한 획 · 사진 조명 · 이름 붓글씨 · 책 · 밑줄). */
+function touchFocus() {
+  if (still || matchMedia('(hover: hover)').matches || !('IntersectionObserver' in window)) return;
+  const watch = new IntersectionObserver(
+    entries => entries.forEach(e => e.target.classList.toggle('on', e.isIntersecting)),
+    { rootMargin: '-36% 0px -36% 0px' }
+  );
+  $$('.name-glyphs figure, .values li, .person, .book, .feature-book .frame, .episode, .author-index li').forEach(el => watch.observe(el));
 }
 
 /* 마우스를 올리면 붓으로 쓰듯 한 글자씩 다시 써집니다(메뉴, 사람 이름, 작가 목록의 이름).
@@ -765,5 +780,6 @@ if (document.body.classList.contains('intro')) {
   moon();
   lamps();
   lettered();
+  touchFocus();
 }
 })();
